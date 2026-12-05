@@ -194,8 +194,9 @@
 
         <div class="grid-2">
           <div class="form-group">
-            <label for="resumeFileInput">Upload Resume (.txt / .md) or Paste Below</label>
-            <input type="file" id="resumeFileInput" accept=".txt,.md,.csv,.json" />
+            <label for="resumeFileInput">Upload Resume (.pdf, .docx, .txt, .md) or Paste Below</label>
+            <input type="file" id="resumeFileInput" accept=".pdf,.docx,.doc,.txt,.md,.csv,.json" />
+            <span class="muted" id="resumeParseStatus" style="font-size:0.78rem;"></span>
             <textarea id="resumeTextInput" rows="9" placeholder="Paste your resume text here...">${esc(p.resumeText)}</textarea>
           </div>
           <div class="form-group">
@@ -234,14 +235,44 @@
       };
     });
 
-    container.querySelector("#resumeFileInput").onchange = (e) => {
+    container.querySelector("#resumeFileInput").onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        container.querySelector("#resumeTextInput").value = reader.result || "";
-      };
-      reader.readAsText(file);
+      const statusEl = container.querySelector("#resumeParseStatus");
+      const textArea = container.querySelector("#resumeTextInput");
+      const name = file.name.toLowerCase();
+
+      try {
+        statusEl.textContent = `⏳ Extracting text from ${file.name}...`;
+        if (name.endsWith(".pdf")) {
+          if (!window.pdfjsLib) throw new Error("PDF parser failed to load.");
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          const buf = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+          let fullText = "";
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            fullText += content.items.map((item) => item.str).join(" ") + "\n";
+          }
+          textArea.value = fullText.trim();
+          statusEl.textContent = `✓ Extracted ${pdf.numPages} PDF page(s) from ${file.name}`;
+        } else if (name.endsWith(".docx")) {
+          if (!window.mammoth) throw new Error("Word (.docx) parser failed to load.");
+          const buf = await file.arrayBuffer();
+          const result = await window.mammoth.extractRawText({ arrayBuffer: buf });
+          textArea.value = (result.value || "").trim();
+          statusEl.textContent = `✓ Extracted text from Word file ${file.name}`;
+        } else if (name.endsWith(".doc")) {
+          statusEl.textContent = "⚠ Legacy .doc binary format is not supported in-browser. Please save as .docx or .pdf, or paste the text below.";
+        } else {
+          textArea.value = await file.text();
+          statusEl.textContent = `✓ Loaded ${file.name}`;
+        }
+      } catch (err) {
+        statusEl.textContent = `⚠ Could not parse ${file.name}: ${err.message}. You can paste the text below.`;
+      }
     };
 
     container.querySelector("#saveAndAnalyzeBtn").onclick = () => {
