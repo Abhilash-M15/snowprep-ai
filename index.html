@@ -4,7 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SnowPrep AI — Snowflake Data Engineering Interview Copilot</title>
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <meta name="theme-color" content="#29b5e8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SnowPrep AI" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -63,6 +70,7 @@
       </nav>
 
       <div class="sidebar-footer">
+        <button class="btn btn-primary btn-sm full-width hidden" id="installPwaBtn">⬇ Install App</button>
         <button class="btn btn-ghost btn-sm full-width" id="openSettingsBtn">⚙ AI &amp; Storage Settings</button>
         <button class="btn btn-danger btn-sm full-width" id="completeResetBtn">↺ Complete Reset (Session)</button>
       </div>
@@ -128,8 +136,8 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
-  <script src="data/knowledge-base.js?v=3"></script>
-  <script src="engine/analyzer.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="data/knowledge-base.js?v=4"></script>
+  <script src="engine/analyzer.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

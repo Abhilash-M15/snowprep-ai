@@ -1,0 +1,19 @@
+{
+  "name": "SnowPrep AI — Snowflake Data Engineering Interview Copilot",
+  "short_name": "SnowPrep AI",
+  "description": "AI-powered Snowflake Data Engineering interview coach with resume analysis, adaptive Q&A, voice mock interviews, and readiness tracking.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#29b5e8",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
