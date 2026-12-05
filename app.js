@@ -137,6 +137,46 @@
 
   // ---------------- VIEW RENDERERS ----------------
 
+  function extractLegacyDocText(buf) {
+    const bytes = new Uint8Array(buf);
+    // Check if actually DOCX (ZIP PK header)
+    if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+      return null; // caller will route to mammoth
+    }
+    const asciiHead = new TextDecoder("latin1").decode(bytes.slice(0, 64)).trimStart();
+    if (asciiHead.startsWith("{\\rtf")) {
+      const rtf = new TextDecoder("latin1").decode(bytes);
+      return rtf
+        .replace(/\\par[d]?/g, "\n")
+        .replace(/\\tab/g, "\t")
+        .replace(/\\'[0-9a-fA-F]{2}/g, " ")
+        .replace(/\\[a-zA-Z]+-?\d* ?/g, "")
+        .replace(/[{}]/g, "")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
+    if (/^<(!doctype|html|meta)/i.test(asciiHead)) {
+      const html = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      return (doc.body?.innerText || doc.body?.textContent || "").trim();
+    }
+
+    // Binary OLE2 .doc: extract readable ASCII and UTF-16LE text runs
+    const latin = new TextDecoder("latin1").decode(bytes);
+    const utf16 = new TextDecoder("utf-16le", { fatal: false }).decode(bytes);
+    const noise = /^(Microsoft|WordDocument|Root Entry|SummaryInformation|DocumentSummaryInformation|1Table|0Table|CompObj|Times New Roman|Calibri|Arial|Cambria|Normal|Default Paragraph Font|Table Normal|Heading \d+)$/i;
+
+    const extractRuns = (str) =>
+      (str.match(/[\x20-\x7E\r\n\t]{5,}/g) || [])
+        .map((s) => s.replace(/\s+/g, " ").trim())
+        .filter((s) => s.length >= 5 && /[a-zA-Z]{3,}/.test(s) && !noise.test(s));
+
+    const utf16Runs = extractRuns(utf16);
+    const asciiRuns = extractRuns(latin);
+    const chosen = utf16Runs.length >= asciiRuns.length ? utf16Runs : asciiRuns;
+    return [...new Set(chosen)].join("\n").trim();
+  }
+
   function renderIntake(container) {
     const p = state.profile;
     container.innerHTML = `
@@ -194,7 +234,7 @@
 
         <div class="grid-2">
           <div class="form-group">
-            <label for="resumeFileInput">Upload Resume (.pdf, .docx, .txt, .md) or Paste Below</label>
+            <label for="resumeFileInput">Upload Resume (.pdf, .doc, .docx, .txt, .md) or Paste Below</label>
             <input type="file" id="resumeFileInput" accept=".pdf,.docx,.doc,.txt,.md,.csv,.json" />
             <span class="muted" id="resumeParseStatus" style="font-size:0.78rem;"></span>
             <textarea id="resumeTextInput" rows="9" placeholder="Paste your resume text here...">${esc(p.resumeText)}</textarea>
@@ -265,7 +305,17 @@
           textArea.value = (result.value || "").trim();
           statusEl.textContent = `✓ Extracted text from Word file ${file.name}`;
         } else if (name.endsWith(".doc")) {
-          statusEl.textContent = "⚠ Legacy .doc binary format is not supported in-browser. Please save as .docx or .pdf, or paste the text below.";
+          const buf = await file.arrayBuffer();
+          const extracted = extractLegacyDocText(buf);
+          if (extracted === null && window.mammoth) {
+            const result = await window.mammoth.extractRawText({ arrayBuffer: buf });
+            textArea.value = (result.value || "").trim();
+          } else {
+            textArea.value = extracted || "";
+          }
+          statusEl.textContent = textArea.value
+            ? `✓ Extracted text from .doc file ${file.name}`
+            : `⚠ Could not find readable text in ${file.name}. Try saving as .docx or .pdf.`;
         } else {
           textArea.value = await file.text();
           statusEl.textContent = `✓ Loaded ${file.name}`;
