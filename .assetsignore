@@ -1,0 +1,5 @@
+functions
+worker.js
+wrangler.toml
+DEPLOY_CLOUDFLARE.md
+.git

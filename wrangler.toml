@@ -1,10 +1,15 @@
 name = "snowprep-ai"
-pages_build_output_dir = "."
+main = "worker.js"
 compatibility_date = "2026-01-01"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+not_found_handling = "single-page-application"
 
 # Free-tier Cloudflare KV namespace for backing up previous question sets on the server.
 # After creating the KV namespace in Cloudflare Dashboard (Storage & Databases -> KV -> QUESTIONS_KV),
-# bind it in Pages -> Settings -> Functions -> KV namespace bindings as `QUESTIONS_KV`.
+# bind it in Worker -> Settings -> Bindings -> Add -> KV namespace as `QUESTIONS_KV`.
 # [[kv_namespaces]]
 # binding = "QUESTIONS_KV"
 # id = "your-kv-namespace-id"
