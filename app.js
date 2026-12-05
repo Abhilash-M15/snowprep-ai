@@ -186,7 +186,10 @@
             <h2 class="card-title">Candidate &amp; Target Role Intake</h2>
             <p class="muted">Fill in your details or load a realistic sample profile to explore all 12 coaching modules.</p>
           </div>
-          <button class="btn btn-secondary btn-sm" id="loadSampleBtn">⚡ Load Sample Profile</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" id="resetIntakeBtn">↺ Reset Intake</button>
+            <button class="btn btn-secondary btn-sm" id="loadSampleBtn">⚡ Load Sample Profile</button>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -250,6 +253,12 @@
         </div>
       </div>
     `;
+
+    container.querySelector("#resetIntakeBtn").onclick = () => {
+      state.profile = defaultState().profile;
+      saveState();
+      render();
+    };
 
     container.querySelector("#loadSampleBtn").onclick = () => {
       state.profile = JSON.parse(JSON.stringify(KB.sampleProfile));
@@ -1023,9 +1032,10 @@
     document.getElementById("sidebar").classList.toggle("open");
   };
 
-  document.getElementById("resetDemoBtn").onclick = () => {
+  document.getElementById("completeResetBtn").onclick = () => {
+    const preservedSettings = { ...state.settings };
     state = defaultState();
-    state.profile = JSON.parse(JSON.stringify(KB.sampleProfile));
+    state.settings = preservedSettings;
     saveState();
     render();
   };
