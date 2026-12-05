@@ -234,8 +234,8 @@
 
         <div class="grid-2">
           <div class="form-group">
-            <label for="resumeFileInput">Upload Resume (.pdf, .doc, .docx, .txt, .md) or Paste Below</label>
-            <input type="file" id="resumeFileInput" accept=".pdf,.docx,.doc,.txt,.md,.csv,.json" />
+            <label for="resumeFileInput">Upload Resume (.pdf, .doc, .docx) or Paste Below</label>
+            <input type="file" id="resumeFileInput" accept=".pdf,.doc,.docx" />
             <span class="muted" id="resumeParseStatus" style="font-size:0.78rem;"></span>
             <textarea id="resumeTextInput" rows="9" placeholder="Paste your resume text here...">${esc(p.resumeText)}</textarea>
           </div>
@@ -317,8 +317,8 @@
             ? `✓ Extracted text from .doc file ${file.name}`
             : `⚠ Could not find readable text in ${file.name}. Try saving as .docx or .pdf.`;
         } else {
-          textArea.value = await file.text();
-          statusEl.textContent = `✓ Loaded ${file.name}`;
+          e.target.value = "";
+          statusEl.textContent = "⚠ Unsupported file format. Please upload only .pdf, .doc, or .docx files.";
         }
       } catch (err) {
         statusEl.textContent = `⚠ Could not parse ${file.name}: ${err.message}. You can paste the text below.`;
