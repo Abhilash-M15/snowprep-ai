@@ -3,8 +3,8 @@ pages_build_output_dir = "."
 compatibility_date = "2026-01-01"
 
 # Free-tier Cloudflare KV namespace for backing up previous question sets on the server.
-# After creating the KV namespace in Cloudflare Dashboard (or `wrangler kv namespace create QUESTIONS_KV`),
+# After creating the KV namespace in Cloudflare Dashboard (Storage & Databases -> KV -> QUESTIONS_KV),
 # bind it in Pages -> Settings -> Functions -> KV namespace bindings as `QUESTIONS_KV`.
-[[kv_namespaces]]
-binding = "QUESTIONS_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+# [[kv_namespaces]]
+# binding = "QUESTIONS_KV"
+# id = "your-kv-namespace-id"
