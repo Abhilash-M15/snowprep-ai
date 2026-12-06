@@ -1067,10 +1067,33 @@
   const IDLE_LIMIT_MS = 30 * 60 * 1000; // 30 minutes
   const HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
 
+  function newSessionId() {
+    return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  // Duplicated tabs clone sessionStorage but reset window.name; detect and assign a fresh ID
   let tabSessionId = sessionStorage.getItem(TAB_SESSION_KEY);
-  if (!tabSessionId) {
-    tabSessionId = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const expectedWindowName = tabSessionId ? `snowprep:${tabSessionId}` : "";
+  if (!tabSessionId || window.name !== expectedWindowName) {
+    tabSessionId = newSessionId();
     sessionStorage.setItem(TAB_SESSION_KEY, tabSessionId);
+  }
+  window.name = `snowprep:${tabSessionId}`;
+
+  // Belt-and-suspenders: if another live tab in this browser already owns this ID, fork a new one
+  if ("BroadcastChannel" in window) {
+    const bc = new BroadcastChannel("snowprep_tab_presence");
+    bc.onmessage = (ev) => {
+      if (ev.data?.type === "ping" && ev.data.id === tabSessionId) {
+        bc.postMessage({ type: "pong", id: tabSessionId });
+      } else if (ev.data?.type === "pong" && ev.data.id === tabSessionId) {
+        tabSessionId = newSessionId();
+        sessionStorage.setItem(TAB_SESSION_KEY, tabSessionId);
+        window.name = `snowprep:${tabSessionId}`;
+        claimSession();
+      }
+    };
+    bc.postMessage({ type: "ping", id: tabSessionId });
   }
 
   let sessionLocked = false;
