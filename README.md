@@ -1,7 +1,7 @@
 # ❄️ SnowPrep AI — Snowflake Data Engineering Interview Copilot
 
-[![Live App](https://img.shields.io/badge/Live%20App-Cloudflare%20Workers-29B5E8?style=for-the-badge&logo=cloudflare&logoColor=white)](https://snowprep-ai.jakeer-basha-0816.workers.dev)
-[![PWA Ready](https://img.shields.io/badge/PWA-Installable%20%26%20Offline-10B981?style=for-the-badge)](https://snowprep-ai.jakeer-basha-0816.workers.dev)
+[![Live App](https://img.shields.io/badge/Live%20App-Cloudflare%20Workers-29B5E8?style=for-the-badge&logo=cloudflare&logoColor=white)](https://snowprep-ai.avy-m15.workers.dev)
+[![PWA Ready](https://img.shields.io/badge/PWA-Installable%20%26%20Offline-10B981?style=for-the-badge)](https://snowprep-ai.avy-m15.workers.dev)
 [![Zero Build](https://img.shields.io/badge/Frontend-Zero--Build%20HTML%2FCSS%2FJS-F59E0B?style=for-the-badge)](#repository-structure)
 
 **SnowPrep AI** is an end-to-end, personalized **Snowflake Data Engineering Interview Coach** built as an installable, offline-capable **Progressive Web App (PWA)** hosted on **Cloudflare Workers** (free-for-lifetime tier).
@@ -12,7 +12,7 @@ Instead of acting as a generic question bank, it analyzes your **Resume**, **Tar
 
 ## ✨ Live URL & Repository
 
-- **Live Web App / PWA:** https://snowprep-ai.jakeer-basha-0816.workers.dev
+- **Live Web App / PWA:** https://snowprep-ai.avy-m15.workers.dev
 - **GitHub Repository:** https://github.com/Abhilash-M15/snowprep-ai
 
 ---
