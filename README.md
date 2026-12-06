@@ -56,12 +56,12 @@ Instead of acting as a generic question bank, it analyzes your **Resume**, **Tar
 
 ### 4. Global 3-Screen Concurrency Limiter & 30-Min Inactivity Guard
 - Backed by a **SQLite-backed Cloudflare Durable Object (`SessionLimiter`)** in `worker.js` (`MAX_SESSIONS = 3`, `IDLE_TIMEOUT_MS = 30 minutes`).
-- Each open tab, browser, or device claims a unique `sessionId` via `POST /api/session/claim`. A **4th concurrent screen** is blocked with a lock overlay until a slot frees up.
+- Each open tab, browser, or device claims a unique `sessionId` via `POST /api/session/claim` (duplicated tabs are detected via `window.name` + `BroadcastChannel` collision checks and assigned a fresh `sessionId`). A **4th concurrent screen** is blocked with a lock overlay until a slot frees up.
 - Closing a tab immediately frees its slot via `navigator.sendBeacon('/api/session/release')` on `pagehide`.
 - Active screens send throttled heartbeats (`POST /api/session/heartbeat`) every 2 minutes when user activity (`mousemove`, `keydown`, `click`, `scroll`, `touchstart`) is detected. After **30 minutes of inactivity**, the slot is automatically released and the idle screen enters the same 3-slot rejoin loop.
 
 ### 5. Installable Offline-Capable PWA
-- Configured with `manifest.webmanifest`, scalable maskable `icons/icon.svg`, and `sw.js` (`snowprep-ai-v5`).
+- Configured with `manifest.webmanifest`, scalable maskable `icons/icon.svg`, and `sw.js` (`snowprep-ai-v6`).
 - Precaches the app shell for instant offline launch while keeping `/api/*` requests network-first.
 
 ---
