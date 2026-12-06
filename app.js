@@ -1062,6 +1062,143 @@
 
   render();
 
+  // ---------------- 3-SCREEN CONCURRENCY GUARD & 30-MIN IDLE LOOP ----------------
+  const TAB_SESSION_KEY = "snowprep_tab_session_id";
+  const IDLE_LIMIT_MS = 30 * 60 * 1000; // 30 minutes
+  const HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
+
+  let tabSessionId = sessionStorage.getItem(TAB_SESSION_KEY);
+  if (!tabSessionId) {
+    tabSessionId = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    sessionStorage.setItem(TAB_SESSION_KEY, tabSessionId);
+  }
+
+  let sessionLocked = false;
+  let lastActivityAt = Date.now();
+  let lastHeartbeatAt = 0;
+
+  function showSessionLock(reason, detail) {
+    sessionLocked = true;
+    let overlay = document.getElementById("sessionLockOverlay");
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.id = "sessionLockOverlay";
+      overlay.className = "session-lock-overlay";
+      document.body.appendChild(overlay);
+    }
+    overlay.innerHTML = `
+      <div class="session-lock-card">
+        <div class="session-lock-icon">🔒</div>
+        <h2 style="margin:0 0 8px;">${esc(reason)}</h2>
+        <p class="muted" style="margin:0 0 18px;">${esc(detail)}</p>
+        <button class="btn btn-primary" id="rejoinSessionBtn">↻ Retry / Rejoin Session</button>
+      </div>
+    `;
+    overlay.querySelector("#rejoinSessionBtn").onclick = async () => {
+      const btn = overlay.querySelector("#rejoinSessionBtn");
+      btn.disabled = true;
+      btn.textContent = "Checking available slot...";
+      lastActivityAt = Date.now();
+      const ok = await claimSession();
+      if (!ok) {
+        btn.disabled = false;
+        btn.textContent = "↻ Retry / Rejoin Session";
+      }
+    };
+  }
+
+  function hideSessionLock() {
+    sessionLocked = false;
+    const overlay = document.getElementById("sessionLockOverlay");
+    if (overlay) overlay.remove();
+  }
+
+  async function claimSession() {
+    if (window.location.protocol === "file:") return true;
+    try {
+      const res = await fetch("/api/session/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: tabSessionId })
+      });
+      if (res.status === 429) {
+        showSessionLock(
+          "Maximum 3 Active Screens Reached",
+          "SnowPrep AI is already open on 3 other tabs, browsers, or devices. Close one of them (or wait for 30 minutes of inactivity) and click Retry."
+        );
+        return false;
+      }
+      if (res.ok) {
+        lastHeartbeatAt = Date.now();
+        hideSessionLock();
+        return true;
+      }
+    } catch {
+      // If offline/unreachable, allow cached PWA shell to work locally
+    }
+    return true;
+  }
+
+  function releaseSessionBeacon() {
+    if (window.location.protocol === "file:" || !navigator.sendBeacon) return;
+    const blob = new Blob([JSON.stringify({ sessionId: tabSessionId })], { type: "application/json" });
+    navigator.sendBeacon("/api/session/release", blob);
+  }
+
+  async function releaseSessionNow() {
+    if (window.location.protocol === "file:") return;
+    try {
+      await fetch("/api/session/release", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: tabSessionId })
+      });
+    } catch {
+      // ignore
+    }
+  }
+
+  ["mousemove", "keydown", "click", "scroll", "touchstart"].forEach((evt) => {
+    window.addEventListener(evt, () => {
+      if (!sessionLocked) lastActivityAt = Date.now();
+    }, { passive: true });
+  });
+
+  setInterval(async () => {
+    if (sessionLocked || window.location.protocol === "file:") return;
+    const now = Date.now();
+    if (now - lastActivityAt >= IDLE_LIMIT_MS) {
+      await releaseSessionNow();
+      showSessionLock(
+        "Session Released Due to Inactivity",
+        "You were inactive for more than 30 minutes, so your slot was freed for other screens. Click below to rejoin if a slot (max 3) is available."
+      );
+      return;
+    }
+    if (now - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS && lastActivityAt > lastHeartbeatAt) {
+      try {
+        const res = await fetch("/api/session/heartbeat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId: tabSessionId })
+        });
+        if (res.status === 429) {
+          showSessionLock(
+            "Session Expired — 3/3 Screens Active",
+            "Your slot expired and 3 other screens are currently active. Close another screen and click Retry."
+          );
+        } else if (res.ok) {
+          lastHeartbeatAt = now;
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    }
+  }, 30000);
+
+  window.addEventListener("pagehide", releaseSessionBeacon);
+  claimSession();
+
   // PWA Service Worker & Install Prompt
   if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
     window.addEventListener("load", () => {

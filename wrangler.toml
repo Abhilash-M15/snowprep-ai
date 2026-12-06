@@ -7,6 +7,14 @@ directory = "."
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 
+[[durable_objects.bindings]]
+name = "SESSION_LIMITER"
+class_name = "SessionLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SessionLimiter"]
+
 # Free-tier Cloudflare KV namespace for backing up previous question sets on the server.
 # After creating the KV namespace in Cloudflare Dashboard (Storage & Databases -> KV -> QUESTIONS_KV),
 # bind it in Worker -> Settings -> Bindings -> Add -> KV namespace as `QUESTIONS_KV`.

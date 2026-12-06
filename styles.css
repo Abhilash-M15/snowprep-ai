@@ -689,3 +689,31 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* Session Limit & Inactivity Lock Overlay */
+.session-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(11, 17, 32, 0.94);
+  backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.session-lock-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  max-width: 460px;
+  width: 100%;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.session-lock-icon {
+  font-size: 2.2rem;
+  margin-bottom: 10px;
+}

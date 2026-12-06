@@ -1,11 +1,11 @@
-const CACHE_NAME = "snowprep-ai-v4";
+const CACHE_NAME = "snowprep-ai-v5";
 const PRECACHE_ASSETS = [
   "/",
   "/index.html",
-  "/styles.css?v=4",
-  "/data/knowledge-base.js?v=4",
-  "/engine/analyzer.js?v=4",
-  "/app.js?v=4",
+  "/styles.css?v=5",
+  "/data/knowledge-base.js?v=5",
+  "/engine/analyzer.js?v=5",
+  "/app.js?v=5",
   "/manifest.webmanifest",
   "/icons/icon.svg"
 ];

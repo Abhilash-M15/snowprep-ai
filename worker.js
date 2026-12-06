@@ -1,6 +1,75 @@
+import { DurableObject } from "cloudflare:workers";
+
+const MAX_SESSIONS = 3;
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+
+/**
+ * Durable Object: Enforces a global maximum of 3 concurrent active screens
+ * (tabs/browsers/devices) with automatic 30-minute inactivity expiration.
+ */
+export class SessionLimiter extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, last_active INTEGER NOT NULL)"
+    );
+  }
+
+  pruneExpired(now) {
+    const cutoff = now - IDLE_TIMEOUT_MS;
+    this.ctx.storage.sql.exec("DELETE FROM sessions WHERE last_active < ?", cutoff);
+  }
+
+  getActiveSessions() {
+    return this.ctx.storage.sql.exec("SELECT id, last_active FROM sessions").toArray();
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const body = await request.json().catch(() => ({}));
+    const sessionId = String(body.sessionId || "").trim();
+    const now = Date.now();
+
+    if (!sessionId) {
+      return Response.json({ allowed: false, error: "Missing sessionId" }, { status: 400 });
+    }
+
+    this.pruneExpired(now);
+
+    if (url.pathname === "/release") {
+      this.ctx.storage.sql.exec("DELETE FROM sessions WHERE id = ?", sessionId);
+      const remaining = this.getActiveSessions().length;
+      return Response.json({ released: true, activeCount: remaining, maxSessions: MAX_SESSIONS });
+    }
+
+    const active = this.getActiveSessions();
+    const exists = active.some((s) => s.id === sessionId);
+
+    if (url.pathname === "/claim" || url.pathname === "/heartbeat") {
+      if (exists || active.length < MAX_SESSIONS) {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO sessions (id, last_active) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET last_active = excluded.last_active",
+          sessionId,
+          now
+        );
+        const count = exists ? active.length : active.length + 1;
+        return Response.json({ allowed: true, activeCount: count, maxSessions: MAX_SESSIONS });
+      }
+
+      return Response.json(
+        { allowed: false, activeCount: active.length, maxSessions: MAX_SESSIONS },
+        { status: 429 }
+      );
+    }
+
+    return new Response("Not Found", { status: 404 });
+  }
+}
+
 /**
  * Cloudflare Worker: SnowPrep AI
  * - Serves static assets via env.ASSETS
+ * - Enforces max 3 concurrent screens via /api/session/*
  * - Handles /api/questions (live internet question fetching + KV server-side backup)
  */
 
@@ -162,11 +231,30 @@ async function handleQuestionsPost(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname.startsWith("/api/session/")) {
+      if (request.method !== "POST") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      if (!env.SESSION_LIMITER) {
+        return Response.json({ allowed: true, activeCount: 1, maxSessions: MAX_SESSIONS });
+      }
+      const id = env.SESSION_LIMITER.idFromName("global");
+      const stub = env.SESSION_LIMITER.get(id);
+      const action = url.pathname.replace("/api/session", "");
+      return stub.fetch(new Request(`https://session-limiter${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: await request.text()
+      }));
+    }
+
     if (url.pathname === "/api/questions") {
       if (request.method === "GET") return handleQuestionsGet(request, env);
       if (request.method === "POST") return handleQuestionsPost(request, env);
       return new Response("Method Not Allowed", { status: 405 });
     }
+
     return env.ASSETS.fetch(request);
   }
 };
